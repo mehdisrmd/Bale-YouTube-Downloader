@@ -302,6 +302,15 @@ jobs:
               6) yt-dlp --format "$FORMAT" $COMMON_FLAGS --extractor-args "youtube:player_client=web" --js-runtimes deno --remote-components ejs:github "$URL" ;;
               7) yt-dlp --format "$FORMAT" $COMMON_FLAGS --extractor-args "youtube:player_client=mweb" "$URL" ;;
               8) yt-dlp --proxy "socks5://127.0.0.1:1080" --format "$FORMAT" $COMMON_FLAGS --extractor-args "youtube:player_client=android" --user-agent "Mozilla/5.0 (Linux; Android 12; SM-S906N Build/QP1A.190711.020) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Mobile Safari/537.36" "$URL" ;;
+              # 9-12 added 2026-12-11: run 48835227827 died on every
+              # method above (web client: yt-dlp 'new_player_ytcfg'
+              # bug; mweb/android_vr/android: sign-in bot check,
+              # cookie-free) yet the run reported success with no
+              # file. tv/ios clients list formats for that video.
+              9) yt-dlp --proxy "socks5://127.0.0.1:1080" --format "$FORMAT" $COMMON_FLAGS --extractor-args "youtube:player_client=tv" "$URL" ;;
+              10) yt-dlp --proxy "socks5://127.0.0.1:1080" --format "$FORMAT" $COMMON_FLAGS --extractor-args "youtube:player_client=ios" "$URL" ;;
+              11) yt-dlp --proxy "socks5://127.0.0.1:1080" --format "$FORMAT" $COMMON_FLAGS --js-runtimes deno --remote-components ejs:github "$URL" ;;
+              12) yt-dlp --format "$FORMAT" $COMMON_FLAGS --extractor-args "youtube:player_client=tv" "$URL" ;;
               *) return 1 ;;
             esac
           }
@@ -326,7 +335,7 @@ jobs:
             echo ""
             
             DOWNLOAD_SUCCESS=false
-            for METHOD in 1 2 3 4 5 6 7 8; do
+            for METHOD in 1 2 3 4 5 6 7 8 9 10 11 12; do
               if download_video $METHOD "$URL" "$TMP_DIR"; then
                 echo "  ✅ Downloaded (method $METHOD)!"
                 
@@ -344,7 +353,7 @@ jobs:
                   for DF in "$TMP_DIR"/*.mp4 "$TMP_DIR"/*.webm "$TMP_DIR"/*.mkv; do
                     [ -f "$DF" ] || continue
                     AH=$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 "$DF" 2>/dev/null || echo "unknown")
-                    if [ "$AH" != "unknown" ] && [ "$AH" -le 360 ] 2>/dev/null && [ $METHOD -lt 8 ]; then
+                    if [ "$AH" != "unknown" ] && [ "$AH" -le 360 ] 2>/dev/null && [ $METHOD -lt 12 ]; then
                       echo "  ⚠️ Only ${AH}p for 'best' — rejecting"; QUALITY_OK=false; rm -f "$DF"
                     fi
                   done
@@ -429,6 +438,10 @@ jobs:
           
           echo "DOWNLOADED_COUNT=$DOWNLOADED_COUNT" >> $GITHUB_ENV
           echo "FAILED_COUNT=$FAILED_COUNT" >> $GITHUB_ENV
+          if [ "$DOWNLOADED_COUNT" -eq 0 ]; then
+            echo "🚫 Nothing downloaded — failing the run honestly (2026-12-11: a green run with no file made the bot wait an extra tick before falling back)"
+            exit 1
+          fi
 
       # ── Step 7: Subtitles (if enabled) ─────────────────
       - name: "📝 Download Subtitles"
@@ -531,7 +544,7 @@ jobs:
           CHAT_ID="${{ env.USER_CHAT_ID }}"
           
           if [ "$DOWNLOADED_COUNT" -eq 0 ] || [ ! -d "$BACKUP_DIR" ]; then
-            echo "⚠️ No files to push"; exit 0
+            echo "⚠️ No files to push"; exit 1
           fi
           
           git fetch origin "$BRANCH" --quiet
