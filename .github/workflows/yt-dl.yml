@@ -306,10 +306,12 @@ jobs:
               # method above (web client: yt-dlp 'new_player_ytcfg'
               # bug; mweb/android_vr/android: sign-in bot check,
               # cookie-free) yet the run reported success with no
-              # file. tv/ios clients list formats for that video.
-              9) yt-dlp --proxy "socks5://127.0.0.1:1080" --format "$FORMAT" $COMMON_FLAGS --extractor-args "youtube:player_client=tv" "$URL" ;;
+              # file. Default clients (no player_client override, method 9)
+              # are what actually downloaded it in the 2026-12-11 test run
+              # 48848563071; tv/ios/web_safari stay as later fallbacks.
+              9) yt-dlp --proxy "socks5://127.0.0.1:1080" --format "$FORMAT" $COMMON_FLAGS --js-runtimes deno --remote-components ejs:github "$URL" ;;
               10) yt-dlp --proxy "socks5://127.0.0.1:1080" --format "$FORMAT" $COMMON_FLAGS --extractor-args "youtube:player_client=ios" "$URL" ;;
-              11) yt-dlp --proxy "socks5://127.0.0.1:1080" --format "$FORMAT" $COMMON_FLAGS --js-runtimes deno --remote-components ejs:github "$URL" ;;
+              11) yt-dlp --proxy "socks5://127.0.0.1:1080" --format "$FORMAT" $COMMON_FLAGS --extractor-args "youtube:player_client=web_safari" --js-runtimes deno --remote-components ejs:github "$URL" ;;
               12) yt-dlp --format "$FORMAT" $COMMON_FLAGS --extractor-args "youtube:player_client=tv" "$URL" ;;
               *) return 1 ;;
             esac
